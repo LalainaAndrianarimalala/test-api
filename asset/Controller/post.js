@@ -10,7 +10,6 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
-        // Récupère toutes les données du formulaire directement.
         const formData = new FormData(form);
         const produitData = Object.fromEntries(formData.entries());
 
@@ -25,23 +24,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify(produitData)
             });
 
-            // Gère les erreurs HTTP (par ex., 404, 500)
             if (!response.ok) {
-                // Pour une meilleure gestion des erreurs, on peut extraire le message d'erreur du corps de la réponse JSON
-                const errorData = await response.json();
-                throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}. Détails: ${errorData.detail || errorData.error}`);
+                // Tente de lire les données d'erreur du corps de la réponse
+                let errorMessage = `Erreur HTTP: ${response.status} - ${response.statusText}`;
+                try {
+                    const errorData = await response.json();
+                    errorMessage += `. Détails: ${errorData.detail || errorData.error || JSON.stringify(errorData)}`;
+                } catch (jsonError) {
+                    // Si le corps n'est pas JSON, on utilise le message par défaut.
+                    console.warn('Le corps de la réponse d\'erreur n\'était pas un JSON valide.');
+                }
+                throw new Error(errorMessage);
             }
 
+            // Si la réponse est OK, on peut lire le JSON en toute sécurité
             const data = await response.json();
             console.log('Succès :', data);
             alert('Produit enregistré avec succès ! 🎉');
 
-            // Réinitialise le formulaire après un envoi réussi.
             form.reset();
 
         } catch (error) {
             console.error('Erreur lors de l\'enregistrement :', error);
-            // Gère à la fois les erreurs réseau et les erreurs HTTP
             alert('Erreur lors de l\'enregistrement : ' + error.message);
         }
     });
