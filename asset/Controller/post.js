@@ -1,50 +1,48 @@
-document.addEventListener('DOMContentLoaded',function (){
-    
-    const donnees = document.getElementById('format');
+document.addEventListener('DOMContentLoaded', () => {
 
-    if (!donnees) {
-        console.error("Formulaire avec l'ID 'format' non trouvé");
+    const form = document.getElementById('format');
+
+    if (!form) {
+        console.error("Formulaire avec l'ID 'format' non trouvé. Veuillez vérifier l'ID.");
         return;
     }
 
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
 
-    donnees.addEventListener('submit',function(event){
-    event.preventDefault();
+        // Récupère toutes les données du formulaire directement.
+        const formData = new FormData(form);
+        const produitData = Object.fromEntries(formData.entries());
 
+        const url = 'http://localhost:8000/produit/deserialization/';
 
-    const formData = new FormData(donnees);
-
-    const produitData = {};
-    formData.forEach((value,key)=>{
-        produitData[key]=value;
-    })
-
-    console.log('Donnees du formulaire :',produitData);
-
-    let url = 'http://localhost:8000/produit/deserialization/';
-
-    fetch(url,{
-        method:'POST',
-        headers: {
-            'Content-Type': 'application/json',
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
                 },
-        body: JSON.stringify(produitData)
-    })
-    .then(response => {
+                body: JSON.stringify(produitData)
+            });
+
+            // Gère les erreurs HTTP (par ex., 404, 500)
             if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status} - ${response.statusText}`);
+                // Pour une meilleure gestion des erreurs, on peut extraire le message d'erreur du corps de la réponse JSON
+                const errorData = await response.json();
+                throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}. Détails: ${errorData.detail || errorData.error}`);
             }
-            return response.json(); // Parse la réponse en JSON
-        })
-    .then(response =>{
-        console.log('Succees : ',response);
-        alert('Produit enregistre avec succes !');
-    })
-    .catch(error => {
-        console.log('Erreur :',error);
-        alert('Erreur lors de l\'enregistrement :'+error.message);
-    })
+
+            const data = await response.json();
+            console.log('Succès :', data);
+            alert('Produit enregistré avec succès ! 🎉');
+
+            // Réinitialise le formulaire après un envoi réussi.
+            form.reset();
+
+        } catch (error) {
+            console.error('Erreur lors de l\'enregistrement :', error);
+            // Gère à la fois les erreurs réseau et les erreurs HTTP
+            alert('Erreur lors de l\'enregistrement : ' + error.message);
+        }
+    });
 });
-
-})
-
